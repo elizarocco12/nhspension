@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NHS Pension Estimator</title>
+<style>
+  :root {
+    --blue:       #003087;
+    --blue-mid:   #005EB8;
+    --blue-light: #41B6E6;
+    --green:      #007F3B;
+    --amber:      #FFB81C;
+    --red:        #D5281B;
+    --text:       #1A1F2E;
+    --text-mid:   #454D58;
+    --text-faint: #8A939C;
+    --bg:         #F0F4F5;
+    --white:      #FFFFFF;
+    --border:     #D8DDE0;
+    --card-r:     10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ───────────────────────────────── */
+  .hdr {
+    background: var(--blue);
+    color: #fff;
+    padding: 28px 40px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hdr::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,94,184,.4) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hdr-inner { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; }
+  .hdr-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; opacity: .7; margin-bottom: 6px;
+  }
+  .hdr h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .hdr p  { font-size: 14px; opacity: .8; max-width: 620px; line-height: 1.6; }
+  .hdr-badge {
+    display: inline-block; margin-top: 12px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600;
+  }
+
+  /* ── LAYOUT ───────────────────────────────── */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+
+  /* ── CARD ────────────────────────────────── */
+  .card {
+    background: var(--white);
+    border-radius: var(--card-r);
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--blue-mid); margin-bottom: 18px;
+  }
+
+  /* ── INPUTS ──────────────────────────────── */
+  .primary-input {
+    background: linear-gradient(135deg, #EBF4FF 0%, #F4F9FF 100%);
+    border: 2px solid var(--blue-mid);
+    border-radius: var(--card-r);
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+  .primary-input .ig-label { color: var(--blue); font-size: 14px; font-weight: 700; }
+  .primary-input .ig-hint { color: var(--blue-mid); }
+
+  .ig { margin-bottom: 16px; }
+  .ig-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+  }
+  .ig-val { color: var(--blue-mid); font-weight: 700; font-size: 14px; }
+  .ig-hint { font-size: 11px; color: var(--text-faint); margin-bottom: 6px; line-height: 1.4; }
+
+  input[type="range"] {
+    width: 100%; height: 5px; border-radius: 3px;
+    background: var(--border); outline: none; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--blue-mid); cursor: pointer;
+    box-shadow: 0 1px 5px rgba(0,0,0,.25);
+    transition: transform .1s, box-shadow .1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15); box-shadow: 0 2px 8px rgba(0,94,184,.4);
+  }
+  .primary-input input[type="range"] { background: rgba(0,94,184,.25); }
+  .primary-input input[type="range"]::-webkit-slider-thumb { background: var(--blue); }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  /* ── OUTPUT CARDS ────────────────────────── */
+  .out-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;
+  }
+  .oc {
+    border-radius: var(--card-r); padding: 18px 20px;
+    border: 1px solid var(--border); background: var(--white);
+    border-top: 4px solid var(--blue-light);
+  }
+  .oc.green  { border-top-color: var(--green);  background: #F3FCF6; }
+  .oc.amber  { border-top-color: var(--amber);  background: #FFFCF0; }
+  .oc .oc-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--text-mid); margin-bottom: 6px; }
+  .oc .oc-val { font-size: 30px; font-weight: 800; color: var(--blue); line-height: 1.1; }
+  .oc .oc-sub { font-size: 11px; color: var(--text-faint); margin-top: 5px; }
+
+  /* ── WARNING BANNER ─────────────────────── */
+  .warn {
+    background: #FFF4E5; border: 1px solid #F0A500; border-radius: 8px;
+    padding: 10px 14px; font-size: 12px; color: #6B4200;
+    margin-bottom: 16px; display: none;
+  }
+  .warn.show { display: block; }
+
+  /* ── BREAKDOWN ───────────────────────────── */
+  .bk-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .bk-row:last-child { border-bottom: none; }
+  .bk-row .bk-desc { color: var(--text-mid); flex: 1; padding-right: 16px; line-height: 1.4; }
+  .bk-row .bk-amt  { font-weight: 700; white-space: nowrap; }
+  .bk-row .bk-amt.pos { color: var(--green); }
+  .bk-row .bk-amt.neg { color: var(--red); }
+  .bk-row .bk-amt.neu { color: var(--text); }
+  .bk-row.total .bk-desc { font-weight: 700; color: var(--text); }
+  .bk-row.total .bk-amt  { font-size: 15px; }
+  .bk-row.total-net { background: #F3FCF6; margin: 4px -24px; padding: 10px 24px; border-radius: 0; }
+
+  .meta-strip {
+    margin-top: 14px; padding: 10px 14px;
+    background: var(--bg); border-radius: 8px;
+    font-size: 12px; color: var(--text-mid); line-height: 1.7;
+  }
+  .meta-strip span { font-weight: 600; color: var(--text); }
+
+  /* ── LUMP SUM ────────────────────────────── */
+  .lump-box {
+    background: #F0F8FF; border: 1px solid #BDD9F2;
+    border-radius: 8px; padding: 14px 16px; margin-top: 16px;
+    font-size: 13px; color: var(--text-mid);
+  }
+  .lump-box strong { color: var(--blue); }
+  .lump-row { display: flex; justify-content: space-between; padding: 4px 0; }
+
+  /* ── SENSITIVITY TABLE ───────────────────── */
+  .sens-wrap { overflow-x: auto; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    background: var(--blue); color: #fff; padding: 10px 14px;
+    text-align: left; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .6px;
+  }
+  tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(even) td { background: #F8F9FA; }
+  tbody tr.sel td { background: #EBF4FF; font-weight: 700; }
+  tbody tr.sel td:first-child::after { content: ' ◀'; color: var(--blue-mid); }
+
+  /* ── ASSUMPTIONS ─────────────────────────── */
+  .assume {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--card-r); padding: 20px 24px; margin-top: 24px;
+  }
+  .assume h3 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+  .assume ul { list-style: none; }
+  .assume ul li {
+    font-size: 12px; color: var(--text-mid); padding: 3px 0 3px 14px;
+    position: relative; line-height: 1.5;
+  }
+  .assume ul li::before {
+    content: '·'; position: absolute; left: 0;
+    color: var(--blue-mid); font-weight: 900; font-size: 16px; line-height: 1;
+  }
+
+  /* ── FOOTER ──────────────────────────────── */
+  .footer {
+    text-align: center; font-size: 11px; color: var(--text-faint);
+    margin-top: 32px; padding: 0 24px;
+  }
+
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr; }
+    .out-grid { grid-template-columns: 1fr; }
+    .hdr { padding: 24px; }
+    .oc .oc-val { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-tag">NHS Pension Estimator</div>
+    <h1>Your Retirement Income Projection</h1>
+    <p>Models your 2008 Section legacy pension and 2015 CARE scheme accrual — with McCloud remedy applied.
+       All figures in <strong>today's purchasing power</strong> (2026 prices).</p>
+    <div class="hdr-badge">England · Consultant · Joined 2013</div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="grid">
+
+  <!-- ════════ INPUTS ════════ -->
+  <div>
+    <!-- PRIMARY -->
+    <div class="primary-input">
+      <div class="ig">
+        <div class="ig-label" style="font-size:14px;font-weight:800;color:var(--blue);">
+          End of Career Salary
+          <span class="ig-val" id="d_endSalary">£130,000</span>
+        </div>
+        <div class="ig-hint">Your estimated final basic salary — the single biggest driver of your pension</div>
+        <input type="range" id="endSalary" min="100000" max="250000" step="1000" value="130000">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Your Profile</div>
+
+      <div class="ig">
+        <div class="ig-label">Current Age <span class="ig-val" id="d_age">39</span></div>
+        <input type="range" id="currentAge" min="30" max="62" step="1" value="39">
+      </div>
+
+      <div class="ig">
+        <div class="ig-label">Year Joined NHS Pension <span class="ig-val" id="d_start">2013</span></div>
+        <div class="ig-hint">Typically your FY1 year</div>
+        <input type="range" id="startYear" min="1995" max="2024" step="1" value="2013">
+      </div>
+
+      <div class="ig">
+        <div class="ig-label">Year Became Consultant <span class="ig-val" id="d_con">2024</span></div>
+        <div class="ig-hint">Affects salary modelling for the 2015 CARE scheme accrual years</div>
+        <input type="range" id="consultantYear" min="2015" max="2030" step="1" value="2024">
+      </div>
+
+      <div class="ig">
+        <div class="ig-label">Retirement Age <span class="ig-val" id="d_ret">67</span></div>
+        <div class="ig-hint">State Pension Age for most born 1961–1977 is 67</div>
+        <input type="range" id="retirementAge" min="55" max="75" step="1" value="67">
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title">Salary Assumptions</div>
+
+      <div class="ig">
+        <div class="ig-label">Current Salary <span class="ig-val" id="d_cur">£105,500</span></div>
+        <div class="ig-hint">First-year consultant basic pay (2024/25 scale)</div>
+        <input type="range" id="currentSalary" min="60000" max="180000" step="500" value="105500">
+      </div>
+
+      <div class="ig">
+        <div class="ig-label">Pre-Consultant Avg Salary <span class="ig-val" id="d_pre">£55,000</span></div>
+        <div class="ig-hint">Average salary during registrar / training years</div>
+        <input type="range" id="preSalary" min="28000" max="90000" step="1000" value="55000">
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title">Scheme Assumptions</div>
+
+      <div class="ig">
+        <div class="ig-label">
+          CARE real revaluation rate
+          <span class="ig-val" id="d_reval">1.5%</span>
+        </div>
+        <div class="ig-hint">Excess above CPI (rules say CPI+1.5%; reduce to 0% to model a CPI-only scenario)</div>
+        <input type="range" id="revalRate" min="0" max="3" step="0.1" value="1.5">
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ OUTPUTS ════════ -->
+  <div>
+
+    <!-- Warning banner -->
+    <div class="warn" id="earlyWarn">
+      ⚠ <strong>Early retirement reduction applies.</strong>
+      The 2015 CARE scheme NPA is 67 (your State Pension Age).
+      Retiring earlier triggers an actuarial reduction of approximately <strong id="warnPct">—</strong>
+      — the figures below already include this reduction.
+    </div>
+
+    <!-- Summary cards -->
+    <div class="out-grid">
+      <div class="oc amber">
+        <div class="oc-lbl">Equivalent Pension Pot</div>
+        <div class="oc-val" id="o_pot">—</div>
+        <div class="oc-sub">20× annual pension · DB fund equivalent</div>
+      </div>
+      <div class="oc">
+        <div class="oc-lbl">Annual Gross Pension</div>
+        <div class="oc-val" id="o_gross">—</div>
+        <div class="oc-sub">Before income tax · NHS pension only</div>
+      </div>
+      <div class="oc green">
+        <div class="oc-lbl">Annual Take-Home</div>
+        <div class="oc-val" id="o_netyr">—</div>
+        <div class="oc-sub">After estimated income tax</div>
+      </div>
+      <div class="oc green">
+        <div class="oc-lbl">Monthly Take-Home</div>
+        <div class="oc-val" id="o_netmo">—</div>
+        <div class="oc-sub">After estimated income tax</div>
+      </div>
+    </div>
+
+    <!-- Breakdown -->
+    <div class="card">
+      <div class="card-title">How It's Calculated</div>
+
+      <div class="bk-row">
+        <div class="bk-desc">
+          2008 Section — <span id="o_legYrs">9</span> yrs × 1/60 × end-of-career salary
+          <br><small style="color:var(--text-faint)">McCloud remedy: final salary applied to all pre-2022 service</small>
+        </div>
+        <div class="bk-amt pos" id="o_legPen">—</div>
+      </div>
+
+      <div class="bk-row">
+        <div class="bk-desc">
+          2015 CARE scheme — <span id="o_careYrs">32</span> yrs accumulated &amp; revalued
+          <br><small style="color:var(--text-faint)">1/54 of each year's salary, grown at CPI+<span id="o_revalDisp">1.5</span>% per year</small>
+        </div>
+        <div class="bk-amt pos" id="o_carePen">—</div>
+      </div>
+
+      <div class="bk-row total">
+        <div class="bk-desc">Total Gross Annual Pension</div>
+        <div class="bk-amt neu" id="o_totalGross">—</div>
+      </div>
+
+      <div class="bk-row">
+        <div class="bk-desc">
+          Income tax (2025/26 bands)
+          <br><small style="color:var(--text-faint)">No NI payable on pension income</small>
+        </div>
+        <div class="bk-amt neg" id="o_tax">—</div>
+      </div>
+
+      <div class="bk-row total total-net">
+        <div class="bk-desc">NHS Pension Net Take-Home</div>
+        <div class="bk-amt pos" id="o_netFinal">—</div>
+      </div>
+
+      <div class="bk-row" style="border-bottom:none; padding-top:12px;">
+        <div class="bk-desc" style="color:var(--text-faint); font-style:italic;">
+          + State Pension (~£11,902/yr in 2025/26) added at age 67 — not included above
+        </div>
+      </div>
+
+      <div class="meta-strip">
+        Total NHS service at retirement: <span id="o_totSvc">—</span> years
+        &nbsp;|&nbsp; <span id="o_legSvcLine">—</span> legacy · <span id="o_careSvcLine">—</span> CARE
+        &nbsp;|&nbsp; Retire in <span id="o_retYr">—</span>
+      </div>
+
+      <!-- Lump sum box -->
+      <div class="lump-box">
+        <strong>Optional tax-free lump sum (commutation)</strong><br>
+        You can convert part of your annual pension into a one-off tax-free lump sum at a 12:1 ratio —
+        i.e., give up £1/yr of pension to receive £12 cash, up to the lump sum allowance of £268,275.
+        <div class="lump-row" style="margin-top:8px; font-weight:600; color:var(--blue);">
+          <span>Max tax-free lump sum:</span>
+          <span id="o_lumpMax">—</span>
+        </div>
+        <div class="lump-row" style="color:var(--text-mid);">
+          <span>Annual pension after commutation:</span>
+          <span id="o_lumpPen">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sensitivity table -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">Sensitivity — End of Career Salary</div>
+      <div class="sens-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Final Salary</th>
+              <th>Gross Pension /yr</th>
+              <th>Net Take-Home /yr</th>
+              <th>Monthly Net</th>
+              <th>Pot Value (20×)</th>
+            </tr>
+          </thead>
+          <tbody id="sensBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /grid -->
+
+<!-- Assumptions -->
+<div class="assume">
+  <h3>Key Assumptions &amp; Limitations</h3>
+  <ul>
+    <li><strong>All figures are in 2026 purchasing power</strong> (today's money). Your actual pension payments will be higher in nominal pounds but equivalent in real terms.</li>
+    <li><strong>2008 Section (legacy):</strong> covers 2013–March 2022 (9 years for default settings). The McCloud remedy is assumed to apply — the final-salary rule is used throughout, which almost always beats the CARE rules for high-earning consultants whose salary was low during training.</li>
+    <li><strong>2015 CARE scheme:</strong> covers April 2022 to retirement. Each year's accrual = pensionable pay ÷ 54, grown by CPI + 1.5%/year in real terms (the 1.5% above CPI is what's modelled; CPI cancels out in today's-money terms).</li>
+    <li><strong>Salary model:</strong> three phases — pre-consultant average salary, then current salary, then linear growth to end-of-career salary over remaining working years.</li>
+    <li><strong>Early retirement factor:</strong> ~5.5% reduction per year before age 67 (2015 CARE NPA). The 2008 Section NPA is 65 — retiring at 67 may attract a small actuarial enhancement on legacy benefits which is <em>not</em> modelled here (conservative).</li>
+    <li><strong>Tax:</strong> 2025/26 bands applied (£12,570 personal allowance, tapering above £100k; 20%/40%/45% rates). No National Insurance on pension income. Future tax band changes are not modelled.</li>
+    <li><strong>Pension pot value:</strong> uses the conventional 20× DB multiplier. NHS pensions are fully CPI-indexed in payment — the economic value is often cited as 25–30× for index-linked DB pensions.</li>
+    <li><strong>State pension</strong> (~£11,902/yr full new state pension 2025/26) is shown separately. With a 35-year NI record you should qualify for the full amount.</li>
+    <li><strong>Not included:</strong> Clinical Excellence Awards, additional voluntary contributions (AVCs), pension input amounts / annual allowance charges, survivor's pension, or death-in-service benefits.</li>
+    <li>This is a planning model. For a formal projection, request a <strong>Total Reward Statement</strong> via nhsbsa.nhs.uk. Consider an IFA familiar with NHS pensions, especially regarding Annual Allowance charges.</li>
+  </ul>
+</div>
+
+<div class="footer">
+  NHS Pension Estimator · Built June 2026 · Not financial advice · All figures in 2026 prices
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ─── Constants ──────────────────────────────────────────────────
+const CURRENT_YEAR    = 2026;
+const LEGACY_END_YEAR = 2022;   // 2008 Section closed to accrual April 2022
+const LEGACY_NPA      = 65;
+const CARE_NPA        = 67;     // = State Pension Age
+const LUMP_SUM_ALLOWANCE = 268275; // post-2024 tax-free lump sum cap
+
+// ─── Helpers ────────────────────────────────────────────────────
+function fmt(n) {
+  return '£' + Math.round(n).toLocaleString('en-GB');
+}
+function fmtPct(n) {
+  return (n * 100).toFixed(1) + '%';
+}
+
+// ─── Tax calculation (2025/26 bands) ────────────────────────────
+function calcTax(income) {
+  // Personal allowance tapers by £1 per £2 over £100,000
+  let pa = 12570;
+  if (income > 100000) {
+    pa = Math.max(0, pa - (income - 100000) / 2);
+  }
+  if (income <= pa) return 0;
+
+  let tax = 0;
+  const basic  = 50270;
+  const higher = 125140;
+
+  // Basic rate band (pa → £50,270)
+  tax += Math.min(income, basic) - pa > 0
+    ? (Math.min(income, basic) - pa) * 0.20
+    : 0;
+
+  // Higher rate (£50,270 → £125,140)
+  if (income > basic) {
+    tax += (Math.min(income, higher) - basic) * 0.40;
+  }
+
+  // Additional rate (above £125,140)
+  if (income > higher) {
+    tax += (income - higher) * 0.45;
+  }
+
+  return tax;
+}
+
+// ─── Early retirement factor ─────────────────────────────────────
+function earlyRetirementFactor(retAge, npa) {
+  if (retAge >= npa) return 1.0;
+  const yearsEarly = npa - retAge;
+  return Math.pow(1 - 0.055, yearsEarly);   // ~5.5% per year early
+}
+
+// ─── Core calculation ────────────────────────────────────────────
+function calculate(p) {
+  const {
+    endSalary, currentAge, startYear, consultantYear,
+    retirementAge, currentSalary, preSalary, revalRate
+  } = p;
+
+  const retirementYear = CURRENT_YEAR + (retirementAge - currentAge);
+
+  // ── Legacy pension (2008 Section) ──
+  const legStart = startYear;
+  const legEnd   = Math.min(LEGACY_END_YEAR, retirementYear);
+  const legYears = Math.max(0, legEnd - legStart);
+  const legFactor = earlyRetirementFactor(retirementAge, LEGACY_NPA);
+  const legPension = (legYears / 60) * endSalary * legFactor;
+
+  // ── CARE pension (2015 Scheme) ──
+  const careStart = Math.max(LEGACY_END_YEAR, startYear);
+  const careYears = Math.max(0, retirementYear - careStart);
+  const careFactor = earlyRetirementFactor(retirementAge, CARE_NPA);
+
+  let carePension = 0;
+  const r = revalRate / 100;   // real revaluation rate (above CPI)
+
+  for (let y = careStart; y < retirementYear; y++) {
+    let salary;
+    if (y < consultantYear) {
+      salary = preSalary;
+    } else if (y < CURRENT_YEAR) {
+      // Already-worked consultant years: assume current salary (conservative)
+      salary = currentSalary;
+    } else {
+      // Future: linear from currentSalary → endSalary
+      const span = retirementYear - CURRENT_YEAR;
+      const t    = span > 0 ? (y - CURRENT_YEAR) / span : 1;
+      salary = currentSalary + (endSalary - currentSalary) * t;
+    }
+    const accrual  = salary / 54;
+    const yearsToGrow = retirementYear - y - 0.5;
+    carePension += accrual * Math.pow(1 + r, yearsToGrow);
+  }
+  carePension *= careFactor;
+
+  const totalGross = legPension + carePension;
+  const tax        = calcTax(totalGross);
+  const netAnnual  = totalGross - tax;
+  const netMonthly = netAnnual / 12;
+  const potValue   = totalGross * 20;
+
+  // Lump sum (commutation) — capped at £268,275
+  const maxLumpRaw = totalGross * 12;   // 12:1 ratio
+  const maxLump    = Math.min(maxLumpRaw, LUMP_SUM_ALLOWANCE);
+  const penAfterLump = totalGross - maxLump / 12;
+
+  const totalService = Math.max(0, retirementYear - startYear);
+
+  return {
+    legPension, carePension, totalGross, tax, netAnnual, netMonthly, potValue,
+    legYears, careYears, totalService, retirementYear, careStart,
+    maxLump, penAfterLump, careFactor, legFactor
+  };
+}
+
+// ─── Read inputs ─────────────────────────────────────────────────
+function getInputs() {
+  return {
+    endSalary:      +document.getElementById('endSalary').value,
+    currentAge:     +document.getElementById('currentAge').value,
+    startYear:      +document.getElementById('startYear').value,
+    consultantYear: +document.getElementById('consultantYear').value,
+    retirementAge:  +document.getElementById('retirementAge').value,
+    currentSalary:  +document.getElementById('currentSalary').value,
+    preSalary:      +document.getElementById('preSalary').value,
+    revalRate:      +document.getElementById('revalRate').value,
+  };
+}
+
+// ─── Sensitivity table ────────────────────────────────────────────
+function buildSensitivity(base) {
+  const salaries = [100000,110000,120000,130000,140000,150000,165000,180000,200000,220000,250000];
+  // Ensure current selection is in the list
+  const sel = base.endSalary;
+  if (!salaries.includes(sel)) salaries.push(sel);
+  salaries.sort((a,b) => a-b);
+
+  const tbody = document.getElementById('sensBody');
+  tbody.innerHTML = '';
+
+  salaries.forEach(s => {
+    const r = calculate({ ...base, endSalary: s });
+    const tr = document.createElement('tr');
+    if (s === sel) tr.className = 'sel';
+    tr.innerHTML = `
+      <td>${fmt(s)}</td>
+      <td>${fmt(r.totalGross)}</td>
+      <td>${fmt(r.netAnnual)}</td>
+      <td>${fmt(r.netMonthly)}</td>
+      <td>${fmt(r.potValue)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── Update DOM ───────────────────────────────────────────────────
+function updateUI() {
+  const inp = getInputs();
+  const res = calculate(inp);
+
+  // Slider display labels
+  document.getElementById('d_endSalary').textContent = fmt(inp.endSalary);
+  document.getElementById('d_age').textContent       = inp.currentAge;
+  document.getElementById('d_start').textContent     = inp.startYear;
+  document.getElementById('d_con').textContent       = inp.consultantYear;
+  document.getElementById('d_ret').textContent       = inp.retirementAge;
+  document.getElementById('d_cur').textContent       = fmt(inp.currentSalary);
+  document.getElementById('d_pre').textContent       = fmt(inp.preSalary);
+  document.getElementById('d_reval').textContent     = (+inp.revalRate).toFixed(1) + '%';
+
+  // Output cards
+  document.getElementById('o_pot').textContent    = fmt(res.potValue);
+  document.getElementById('o_gross').textContent  = fmt(res.totalGross);
+  document.getElementById('o_netyr').textContent  = fmt(res.netAnnual);
+  document.getElementById('o_netmo').textContent  = fmt(res.netMonthly);
+
+  // Breakdown
+  document.getElementById('o_legYrs').textContent     = res.legYears;
+  document.getElementById('o_careYrs').textContent    = res.careYears;
+  document.getElementById('o_legPen').textContent     = fmt(res.legPension) + '/yr';
+  document.getElementById('o_carePen').textContent    = fmt(res.carePension) + '/yr';
+  document.getElementById('o_totalGross').textContent = fmt(res.totalGross) + '/yr';
+  document.getElementById('o_tax').textContent        = '–' + fmt(res.tax) + '/yr';
+  document.getElementById('o_netFinal').textContent   = fmt(res.netAnnual) + '/yr';
+  document.getElementById('o_revalDisp').textContent  = (+inp.revalRate).toFixed(1);
+
+  // Meta strip
+  document.getElementById('o_totSvc').textContent    = res.totalService;
+  document.getElementById('o_legSvcLine').textContent = res.legYears + ' yrs';
+  document.getElementById('o_careSvcLine').textContent = res.careYears + ' yrs';
+  document.getElementById('o_retYr').textContent     = res.retirementYear;
+
+  // Lump sum
+  document.getElementById('o_lumpMax').textContent   = fmt(res.maxLump);
+  document.getElementById('o_lumpPen').textContent   = fmt(res.penAfterLump) + '/yr gross';
+
+  // Early retirement warning
+  const warn = document.getElementById('earlyWarn');
+  if (inp.retirementAge < CARE_NPA) {
+    const yearsEarly = CARE_NPA - inp.retirementAge;
+    const pctReduction = (1 - res.careFactor) * 100;
+    document.getElementById('warnPct').textContent =
+      pctReduction.toFixed(0) + '% (' + yearsEarly + ' year' + (yearsEarly !== 1 ? 's' : '') + ' early)';
+    warn.classList.add('show');
+  } else {
+    warn.classList.remove('show');
+  }
+
+  // Sensitivity
+  buildSensitivity(inp);
+}
+
+// ─── Wire up sliders ──────────────────────────────────────────────
+document.querySelectorAll('input[type="range"]').forEach(el => {
+  el.addEventListener('input', updateUI);
+});
+
+// ─── Initial render ───────────────────────────────────────────────
+updateUI();
+</script>
+</body>
+</html>
